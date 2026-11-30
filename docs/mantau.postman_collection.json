@@ -1,0 +1,336 @@
+{
+  "info": {
+    "name": "Mantau API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "API pelacakan kendaraan Mantau.\n\nFormat sukses: `{status: 'success', data}`. Format error: `{status: 'error', message}`.\n\nUrutan uji: Register (sekali) atau Login, hubungkan kendaraan ke user, jalankan simulator, lalu Lokasi Kendaraan."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/v1"
+    },
+    {
+      "key": "vehicleId",
+      "value": "vhc_001"
+    },
+    {
+      "key": "email",
+      "value": "reza@email.com"
+    },
+    {
+      "key": "password",
+      "value": "password-dev-123"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "refreshToken",
+      "value": ""
+    },
+    {
+      "key": "deviceSerial",
+      "value": "MNT-001"
+    },
+    {
+      "key": "deviceKey",
+      "value": "rahasia-dev-001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Membuat akun. Password 8 karakter hingga 72 byte.\n\n201 sukses, 400 input tidak valid, 409 email sudah terdaftar, 429 terlalu banyak percobaan.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Reza\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  const { token } = pm.response.json().data;",
+                  "  pm.collectionVariables.set('accessToken', token.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', token.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Access token berlaku 1 jam, refresh token 30 hari. Token disimpan otomatis ke variabel koleksi.\n\n200, 400, 401, 429.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const { token } = pm.response.json().data;",
+                  "  pm.collectionVariables.set('accessToken', token.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', token.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Menukar refresh token dengan pasangan token baru. Token lama langsung tidak berlaku.\n\n200, 400, 401, 429.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const { token } = pm.response.json().data;",
+                  "  pm.collectionVariables.set('accessToken', token.access_token);",
+                  "  pm.collectionVariables.set('refreshToken', token.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Mengakhiri sesi saat ini; access dan refresh token sesi itu tidak berlaku lagi.\n\n200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Vehicles",
+      "item": [
+        {
+          "name": "Daftar Kendaraan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/vehicles?page=1&limit=20",
+            "description": "Query opsional: status (active, idle, offline, alert), search (nama atau plat), page, limit (maks 100). location null jika belum ada data; stats dan address masih null. Filter alert selalu kosong untuk saat ini.\n\n200, 400, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Detail Kendaraan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/vehicles/{{vehicleId}}",
+            "description": "200, 400, 401, 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lokasi Kendaraan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/vehicles/{{vehicleId}}/location",
+            "description": "Posisi terakhir kendaraan milik user. Waktu dalam UTC. altitude_m, accuracy_m, battery_percent, signal_strength masih null.\n\n200, 400 format ID salah, 401, 404 belum ada lokasi atau bukan milik user."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Perangkat IoT",
+      "item": [
+        {
+          "name": "Kirim Lokasi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Serial",
+                "value": "{{deviceSerial}}"
+              },
+              {
+                "key": "X-Device-Key",
+                "value": "{{deviceKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/ingest/location",
+            "description": "Dipakai ESP32. Autentikasi dengan serial dan kunci perangkat, bukan JWT. speed_kmh dan heading opsional.\n\n201, 400, 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": -6.2088,\n  \"longitude\": 106.8456,\n  \"speed_kmh\": 40.5,\n  \"heading\": 45,\n  \"recorded_at\": \"{{now}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('now', new Date().toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
