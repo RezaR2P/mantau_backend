@@ -205,6 +205,37 @@
       ]
     },
     {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Statistik Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/dashboard/stats",
+            "description": "Ringkasan kendaraan dan perangkat milik pengguna yang login. Jarak dihitung sejak pukul 00.00 WIB. alert_count dan unread_notifications selalu 0 sampai fitur notifikasi dibuat.\n\n200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Semua statistik berupa angka', () => {",
+                  "  const { data } = pm.response.json();",
+                  "  [\"total_vehicles\", \"active_vehicles\", \"idle_vehicles\", \"offline_vehicles\", \"alert_count\", \"unread_notifications\", \"total_distance_today_km\", \"total_devices\", \"online_devices\"]",
+                  "    .forEach((key) => pm.expect(data[key]).to.be.a('number'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Vehicles",
       "item": [
         {

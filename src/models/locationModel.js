@@ -19,3 +19,35 @@ exports.findLatestByVehicleId = async (vehicleId, userId) => {
     [vehicleId, userId]);
   return rows[0];
 };
+
+// Di bawah kecepatan ini dianggap pergeseran GPS saat kendaraan diam
+const MIN_MOVING_KMH = 3;
+// Jeda yang lebih lama tidak dihitung karena rute di antaranya tidak diketahui
+const MAX_GAP_SECONDS = 10 * 60;
+
+// Total jarak seluruh kendaraan milik user sejak waktu tertentu (rumus haversine)
+exports.sumDistanceKm = async (userId, since) => {
+  const [[row]] = await db.query(
+    `SELECT SUM(
+       2 * 6371 * ASIN(SQRT(LEAST(1,
+         POW(SIN(RADIANS(latitude - prev_latitude) / 2), 2) +
+         COS(RADIANS(prev_latitude)) * COS(RADIANS(latitude)) *
+         POW(SIN(RADIANS(longitude - prev_longitude) / 2), 2)
+       )))
+     ) AS distance_km
+     FROM (
+       SELECT l.latitude, l.longitude, l.speed_kmh, l.recorded_at,
+              LAG(l.latitude) OVER w AS prev_latitude,
+              LAG(l.longitude) OVER w AS prev_longitude,
+              LAG(l.recorded_at) OVER w AS prev_recorded_at
+       FROM vehicles v
+       JOIN locations l ON l.device_id = v.device_id
+       WHERE v.user_id = ? AND l.recorded_at >= ?
+       WINDOW w AS (PARTITION BY l.device_id ORDER BY l.recorded_at, l.id)
+     ) AS segments
+     WHERE speed_kmh >= ?
+       AND TIMESTAMPDIFF(SECOND, prev_recorded_at, recorded_at) <= ?`,
+    [userId, since, MIN_MOVING_KMH, MAX_GAP_SECONDS]);
+
+  return Number(row.distance_km ?? 0);
+};
