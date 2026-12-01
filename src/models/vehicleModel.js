@@ -50,3 +50,28 @@ exports.findById = async (id, userId) => {
   const [rows] = await db.query(`${baseQuery} AND v.id = ?`, [...baseParams(userId), id]);
   return rows[0];
 };
+
+// Jumlah kendaraan dan perangkat milik user, memakai aturan status yang sama
+exports.summarize = async (userId) => {
+  const [[row]] = await db.query(
+    `SELECT COUNT(*) AS total,
+            SUM(status = 'active') AS active,
+            SUM(status = 'idle') AS idle,
+            SUM(status = 'offline') AS offline,
+            COUNT(device_id) AS total_devices,
+            SUM(device_id IS NOT NULL AND status <> 'offline') AS online_devices
+     FROM (${baseQuery}) AS t`,
+    baseParams(userId));
+
+  // SUM menghasilkan NULL jika user belum punya kendaraan
+  const toCount = (value) => Number(value ?? 0);
+
+  return {
+    total: toCount(row.total),
+    active: toCount(row.active),
+    idle: toCount(row.idle),
+    offline: toCount(row.offline),
+    totalDevices: toCount(row.total_devices),
+    onlineDevices: toCount(row.online_devices),
+  };
+};
