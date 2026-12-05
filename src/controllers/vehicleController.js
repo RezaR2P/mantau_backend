@@ -23,7 +23,8 @@ const toVehicle = (row) => ({
     longitude: Number(row.longitude),
     address: null,
     heading: toNumber(row.heading),
-    speed_kmh: toNumber(row.speed_kmh),
+    // Status diam berarti kecepatan terakhir sudah tidak berlaku
+    speed_kmh: row.status === 'idle' && row.speed_kmh !== null ? 0 : toNumber(row.speed_kmh),
     updated_at: row.recorded_at.toISOString(),
   },
   stats: null,
