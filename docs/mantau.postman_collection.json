@@ -54,6 +54,10 @@
     {
       "key": "notificationId",
       "value": "notif_001"
+    },
+    {
+      "key": "deviceId",
+      "value": "dev_001"
     }
   ],
   "item": [
@@ -246,6 +250,50 @@
     {
       "name": "Vehicles",
       "item": [
+        {
+          "name": "Tambah Kendaraan",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vehicles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vehicles"
+              ]
+            },
+            "description": "Plat nomor dinormalkan ke huruf besar dengan spasi tunggal. type: car, motorcycle, truck, bus, other.\n\n201, 400, 401, 409 (plat sudah terdaftar).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Daihatsu Xenia\",\n  \"plate_number\": \"B 4321 ABC\",\n  \"type\": \"car\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('vehicleId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Daftar Kendaraan",
           "request": {
@@ -600,6 +648,128 @@
               ]
             },
             "description": "200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Perangkat",
+      "item": [
+        {
+          "name": "Daftar Perangkat",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices"
+              ]
+            },
+            "description": "Perangkat yang terpasang pada kendaraan milik pengguna. status online jika ada data dalam 10 menit terakhir. model, battery_percent, signal_strength, firmware_version, dan installed_at belum tersedia (null).\n\n200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tambah Perangkat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices"
+              ]
+            },
+            "description": "Memasang perangkat ke kendaraan. Selain nomor seri, diperlukan kunci perangkat (sama dengan DEVICE_KEY di firmware) agar perangkat orang lain tidak bisa diklaim hanya dari nomor serinya. Serial yang tidak ada dan kunci yang salah dijawab sama.\n\n201, 400, 401, 404, 409, 429.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serial_number\": \"{{deviceSerial}}\",\n  \"device_key\": \"{{deviceKey}}\",\n  \"vehicle_id\": \"{{vehicleId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('deviceId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pindahkan Perangkat",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/{{deviceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices",
+                "{{deviceId}}"
+              ]
+            },
+            "description": "Memindahkan perangkat ke kendaraan lain milik pengguna yang belum memiliki perangkat.\n\n200, 400, 401, 404, 409.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicle_id\": \"{{vehicleId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": [],
           "event": [
