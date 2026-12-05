@@ -300,6 +300,48 @@
               }
             }
           ]
+        },
+        {
+          "name": "Riwayat Perjalanan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vehicles/{{vehicleId}}/trips?date=2026-12-05",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vehicles",
+                "{{vehicleId}}",
+                "trips"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2026-12-05",
+                  "description": "YYYY-MM-DD, hari dihitung dalam WIB. Kosong berarti hari ini."
+                }
+              ]
+            },
+            "description": "Perjalanan satu kendaraan pada satu hari, dibentuk dari data lokasi: perjalanan berakhir saat kendaraan berhenti 3 menit atau data terputus 10 menit. address dan stops belum tersedia. route_points dibatasi 300 titik per perjalanan.\n\n200, 400, 401, 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ringkasan dan daftar perjalanan ada', () => {",
+                  "  const { data } = pm.response.json();",
+                  "  pm.expect(data.summary.total_trips).to.equal(data.trips.length);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

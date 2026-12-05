@@ -51,3 +51,16 @@ exports.sumDistanceKm = async (userId, since) => {
 
   return Number(row.distance_km ?? 0);
 };
+
+// Titik lokasi satu kendaraan dalam rentang waktu, urut dari yang terlama
+exports.findByVehicleBetween = async (vehicleId, userId, from, to, limit) => {
+  const [rows] = await db.query(
+    `SELECT l.latitude, l.longitude, l.speed_kmh, l.recorded_at
+     FROM vehicles v
+     JOIN locations l ON l.device_id = v.device_id
+     WHERE v.id = ? AND v.user_id = ? AND l.recorded_at >= ? AND l.recorded_at < ?
+     ORDER BY l.recorded_at, l.id
+     LIMIT ?`,
+    [vehicleId, userId, from, to, limit]);
+  return rows;
+};

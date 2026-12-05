@@ -1,7 +1,11 @@
 const locationModel = require('../models/locationModel');
 const vehicleModel = require('../models/vehicleModel');
 const publicId = require('../utils/publicId');
+const { buildTrips, downsample } = require('../utils/tripBuilder');
 const AppError = require('../utils/AppError');
+
+const MAX_DAY_POINTS = 50000;
+const MAX_ROUTE_POINTS = 300;
 
 const toNumber = (value) => (value === null ? null : Number(value));
 
@@ -66,6 +70,60 @@ exports.getLocation = async (req, res) => {
       battery_percent: null,
       signal_strength: null,
       updated_at: row.recorded_at.toISOString(),
+    },
+  });
+};
+
+const round = (value, digits = 1) => Number(value.toFixed(digits));
+
+exports.trips = async (req, res) => {
+  const vehicleId = readVehicleId(req.params.id);
+  const vehicle = await vehicleModel.findById(vehicleId, req.user.id);
+  if (!vehicle) throw new AppError(404, 'Kendaraan tidak ditemukan');
+
+  const { date, from, to } = req.day;
+  const rows = await locationModel.findByVehicleBetween(
+    vehicleId, req.user.id, from, to, MAX_DAY_POINTS);
+
+  const trips = buildTrips(rows.map((row) => ({
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    speedKmh: toNumber(row.speed_kmh),
+    time: row.recorded_at.getTime(),
+  })));
+
+  const iso = (time) => new Date(time).toISOString();
+  const place = (point) => ({ latitude: point.latitude, longitude: point.longitude, address: null });
+
+  res.json({
+    status: 'success',
+    data: {
+      vehicle_id: publicId.format('vhc', vehicleId),
+      date,
+      summary: {
+        total_distance_km: round(trips.reduce((sum, t) => sum + t.distanceKm, 0)),
+        total_duration_minutes: trips.reduce((sum, t) => sum + t.durationMinutes, 0),
+        max_speed_kmh: round(Math.max(0, ...trips.map((t) => t.maxSpeedKmh))),
+        total_trips: trips.length,
+      },
+      trips: trips.map((trip, i) => ({
+        id: `trip_${String(i + 1).padStart(3, '0')}`,
+        start_time: iso(trip.points[0].time),
+        end_time: iso(trip.points.at(-1).time),
+        start_location: place(trip.points[0]),
+        end_location: place(trip.points.at(-1)),
+        distance_km: round(trip.distanceKm),
+        duration_minutes: trip.durationMinutes,
+        max_speed_kmh: round(trip.maxSpeedKmh),
+        avg_speed_kmh: round(trip.avgSpeedKmh),
+        route_points: downsample(trip.points, MAX_ROUTE_POINTS).map((p) => ({
+          latitude: p.latitude,
+          longitude: p.longitude,
+          speed_kmh: p.speedKmh,
+          timestamp: iso(p.time),
+        })),
+        stops: [],
+      })),
     },
   });
 };
