@@ -80,3 +80,16 @@ exports.summarize = async (userId) => {
     onlineDevices: toCount(row.online_devices),
   };
 };
+
+// Kembalian: id kendaraan baru, atau null jika plat nomor sudah terdaftar
+exports.create = async ({ userId, name, plateNumber, type }) => {
+  try {
+    const [result] = await db.execute(
+      'INSERT INTO vehicles (name, plate_number, type, user_id) VALUES (?, ?, ?, ?)',
+      [name, plateNumber, type, userId]);
+    return result.insertId;
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return null;
+    throw err;
+  }
+};

@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const authRoutes = require('./authRoutes');
-const { validateList, validateTrips } = require('../validators/vehicleValidator');
+const { validateList, validateTrips, validateCreate } = require('../validators/vehicleValidator');
 const userAuth = require('../middlewares/userAuth');
 const deviceAuth = require('../middlewares/deviceAuth');
 const { validateLocation } = require('../validators/locationValidator');
@@ -9,6 +9,9 @@ const vehicleController = require('../controllers/vehicleController');
 const geofenceController = require('../controllers/geofenceController');
 const notificationController = require('../controllers/notificationController');
 const { validateGeofence } = require('../validators/geofenceValidator');
+const deviceController = require('../controllers/deviceController');
+const deviceValidator = require('../validators/deviceValidator');
+const claimLimiter = require('../middlewares/claimLimiter');
 const dashboardController = require('../controllers/dashboardController');
 
 const router = Router();
@@ -23,6 +26,11 @@ router.delete('/geofences/:id', userAuth, geofenceController.remove);
 router.get('/notifications', userAuth, notificationController.list);
 router.put('/notifications/read-all', userAuth, notificationController.markAllRead);
 router.put('/notifications/:id/read', userAuth, notificationController.markRead);
+router.get('/devices', userAuth, deviceController.list);
+// Dibatasi karena kunci perangkat bisa ditebak lewat permintaan berulang
+router.post('/devices', userAuth, claimLimiter, deviceValidator.validateCreate, deviceController.create);
+router.put('/devices/:id', userAuth, deviceValidator.validateUpdate, deviceController.update);
+router.post('/vehicles', userAuth, validateCreate, vehicleController.create);
 router.get('/vehicles', userAuth, validateList, vehicleController.list);
 router.get('/vehicles/:id', userAuth, vehicleController.detail);
 router.get('/vehicles/:id/trips', userAuth, validateTrips, vehicleController.trips);

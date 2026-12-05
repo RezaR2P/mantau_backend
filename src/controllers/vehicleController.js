@@ -127,3 +127,12 @@ exports.trips = async (req, res) => {
     },
   });
 };
+
+exports.create = async (req, res) => {
+  const id = await vehicleModel.create({ userId: req.user.id, ...req.vehicle });
+  if (id === null) throw new AppError(409, 'Plat nomor sudah terdaftar');
+  res.status(201).json({
+    status: 'success',
+    data: toVehicle(await vehicleModel.findById(id, req.user.id)),
+  });
+};

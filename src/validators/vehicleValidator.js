@@ -55,3 +55,25 @@ exports.validateTrips = (req, res, next) => {
   };
   next();
 };
+
+const TYPES = ['car', 'motorcycle', 'truck', 'bus', 'other'];
+
+// Plat disimpan huruf besar dengan spasi tunggal agar "b 1234  xyz" dan "B 1234 XYZ" dianggap sama
+const normalizePlate = (value) => value.trim().replace(/\s+/g, ' ').toUpperCase();
+exports.normalizePlate = normalizePlate;
+
+exports.validateCreate = (req, res, next) => {
+  const { name, plate_number, type } = req.body || {};
+
+  if (typeof name !== 'string' || name.trim().length === 0 || name.trim().length > 100) {
+    throw new AppError(400, 'Nama wajib diisi, maksimal 100 karakter');
+  }
+  if (typeof plate_number !== 'string' || normalizePlate(plate_number).length === 0 ||
+      normalizePlate(plate_number).length > 20) {
+    throw new AppError(400, 'Plat nomor wajib diisi, maksimal 20 karakter');
+  }
+  if (!TYPES.includes(type)) throw new AppError(400, 'Tipe kendaraan tidak valid');
+
+  req.vehicle = { name: name.trim(), plateNumber: normalizePlate(plate_number), type };
+  next();
+};
