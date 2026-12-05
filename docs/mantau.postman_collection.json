@@ -46,6 +46,14 @@
     {
       "key": "deviceKey",
       "value": "rahasia-dev-001"
+    },
+    {
+      "key": "geofenceId",
+      "value": "geo_001"
+    },
+    {
+      "key": "notificationId",
+      "value": "notif_001"
     }
   ],
   "item": [
@@ -338,6 +346,269 @@
                   "  const { data } = pm.response.json();",
                   "  pm.expect(data.summary.total_trips).to.equal(data.trips.length);",
                   "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Geofence",
+      "item": [
+        {
+          "name": "Daftar Geofence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/geofences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "geofences"
+              ]
+            },
+            "description": "Semua geofence milik pengguna beserta kendaraan yang dipasang.\n\n200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buat Geofence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/geofences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "geofences"
+              ]
+            },
+            "description": "Area melingkar. type: enter, exit, atau both. Radius 50-50000 meter. Notifikasi dibuat saat kendaraan berpindah masuk atau keluar area; posisi pertama yang diterima tidak memicu notifikasi.\n\n201, 400, 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Area Kantor\",\n  \"center\": {\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456\n  },\n  \"radius_meters\": 500,\n  \"type\": \"both\",\n  \"vehicle_ids\": [\n    \"{{vehicleId}}\"\n  ],\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('geofenceId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ubah Geofence",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/geofences/{{geofenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "geofences",
+                "{{geofenceId}}"
+              ]
+            },
+            "description": "Isi sama dengan Buat Geofence. Posisi kendaraan terhadap area direset setelah diubah.\n\n200, 400, 401, 404.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Area Kantor\",\n  \"center\": {\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456\n  },\n  \"radius_meters\": 500,\n  \"type\": \"both\",\n  \"vehicle_ids\": [\n    \"{{vehicleId}}\"\n  ],\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hapus Geofence",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/geofences/{{geofenceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "geofences",
+                "{{geofenceId}}"
+              ]
+            },
+            "description": "200, 401, 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notifikasi",
+      "item": [
+        {
+          "name": "Daftar Notifikasi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=20&read=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "read",
+                  "value": "false"
+                }
+              ]
+            },
+            "description": "Terbaru lebih dulu. Jenis yang dibuat saat ini: geofence_enter, geofence_exit, device_offline.\n\n200, 400, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().data.notifications;",
+                  "if (list.length) pm.collectionVariables.set('notificationId', list[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tandai Dibaca",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "200, 400, 401, 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tandai Semua Dibaca",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/read-all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "read-all"
+              ]
+            },
+            "description": "200, 401."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
