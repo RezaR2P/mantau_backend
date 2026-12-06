@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+.env
+.env.*
+!.env.example
+deploy
+docs
+tests
+database/schema.sql
+database/seed_dev.sql
+*.md
+*.zip
