@@ -11,7 +11,9 @@ cd "$(dirname "$0")"
 [[ -f .env ]] || { echo "File .env belum ada di $(pwd)" >&2; exit 2; }
 
 compose() { docker compose --env-file .env "$@"; }
-set_tag() { sed -i "s/^TAG=.*/TAG=$1/" .env; }
+set_tag() {
+  if grep -q '^TAG=' .env; then sed -i "s/^TAG=.*/TAG=$1/" .env; else echo "TAG=$1" >> .env; fi
+}
 api_status() { docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q api)" 2>/dev/null || echo none; }
 
 wait_healthy() {
@@ -22,7 +24,7 @@ wait_healthy() {
   return 1
 }
 
-PREVIOUS="$(grep '^TAG=' .env | cut -d= -f2)"
+PREVIOUS="$(grep '^TAG=' .env | cut -d= -f2 || true)"
 echo ">> Versi sekarang: $PREVIOUS"
 echo ">> Versi baru    : $TAG"
 
