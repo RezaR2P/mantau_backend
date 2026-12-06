@@ -76,6 +76,8 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          # Bangun jalur langsung ke server dulu, agar SSH pertama tidak kehabisan waktu
+          ping: ${{ secrets.DEPLOY_HOST }}
 
       - name: Siapkan SSH
         env:
@@ -89,9 +91,17 @@ jobs:
 
       - name: Deploy
         run: |
-          ssh -o BatchMode=yes -o ConnectTimeout=15 \
-            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
-            "deploy ${{ github.sha }}"
+          # Ulangi hanya jika koneksi gagal (kode 255). Kegagalan deploy (kode lain) tidak diulang.
+          for i in 1 2 3; do
+            code=0
+            ssh -o BatchMode=yes -o ConnectTimeout=30 \
+              "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+              "deploy ${{ github.sha }}" || code=$?
+            [ "$code" -ne 255 ] && exit "$code"
+            echo "Koneksi SSH gagal (percobaan $i/3), mencoba lagi..." >&2
+            sleep 10
+          done
+          exit 255
 
       # Pemeriksaan dari luar, lewat jalur yang sama dengan yang dipakai aplikasi
       - name: Periksa dari internet
