@@ -14,7 +14,11 @@ const deviceValidator = require('../validators/deviceValidator');
 const claimLimiter = require('../middlewares/claimLimiter');
 const dashboardController = require('../controllers/dashboardController');
 
+const healthController = require('../controllers/healthController');
+
 const router = Router();
+
+router.get('/health', healthController.check);
 
 router.post('/ingest/location', deviceAuth, validateLocation, ingestController.storeLocation);
 router.use('/auth', authRoutes);

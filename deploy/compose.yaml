@@ -1,0 +1,71 @@
+# Dijalankan di VM server dari /opt/mantau/repo/deploy (lihat deploy/README.md).
+# Variabel dibaca dari file .env di folder yang sama.
+name: mantau
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?isi di .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mantau}
+      MYSQL_USER: ${MYSQL_USER:-mantau}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?isi di .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # Tidak ada port yang dibuka ke luar: hanya api yang bisa mengakses database
+    networks: [internal]
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  api:
+    image: ghcr.io/rezar2p/mantau_backend:${TAG:-latest}
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: "3000"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: ${MYSQL_DATABASE:-mantau}
+      DB_USER: ${MYSQL_USER:-mantau}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?isi di .env}
+      JWT_SECRET: ${JWT_SECRET:?isi di .env}
+      # Satu proxy (Cloudflare Tunnel) di depan API
+      TRUST_PROXY: "1"
+    # Sistem berkas hanya-baca dan tanpa hak tambahan
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    networks: [internal]
+    logging: *logging
+
+  # Jalur masuk dari internet. Tidak perlu membuka port di router.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?isi di .env}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [internal]
+    logging: *logging
+
+volumes:
+  db-data:
+
+networks:
+  internal:

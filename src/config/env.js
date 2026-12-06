@@ -11,6 +11,8 @@ module.exports = {
   accessTokenTtl: 3600, // 1 jam
   refreshTokenDays: 30,
   port: Number(process.env.PORT) || 3000,
+  // Jumlah proxy di depan API (Cloudflare Tunnel = 1), agar IP asli klien terbaca
+  trustProxy: Number(process.env.TRUST_PROXY) || 0,
   db: {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT) || 3306,
