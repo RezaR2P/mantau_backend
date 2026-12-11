@@ -50,14 +50,17 @@ ALTER TABLE vehicles
   ADD FOREIGN KEY (user_id) REFERENCES users(id);
 
 
--- Area melingkar. Satu geofence bisa dipasang ke banyak kendaraan.
+-- Area melingkar atau poligon. Satu geofence bisa dipasang ke banyak kendaraan.
+-- Poligon: latitude/longitude = titik berat, radius_meters = jari-jari pembatas.
 CREATE TABLE geofences (
   id INT AUTO_INCREMENT PRIMARY KEY,
   user_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
+  shape VARCHAR(10) NOT NULL DEFAULT 'circle',
   latitude DECIMAL(10,7) NOT NULL,
   longitude DECIMAL(10,7) NOT NULL,
   radius_meters INT NOT NULL,
+  polygon JSON NULL,
   type VARCHAR(10) NOT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL,

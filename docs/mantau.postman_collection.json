@@ -452,10 +452,54 @@
                 "geofences"
               ]
             },
-            "description": "Area melingkar. type: enter, exit, atau both. Radius 50-50000 meter. Notifikasi dibuat saat kendaraan berpindah masuk atau keluar area; posisi pertama yang diterima tidak memicu notifikasi.\n\n201, 400, 401.",
+            "description": "Area melingkar (shape circle, bawaan jika shape tidak dikirim). type: enter, exit, atau both. Radius 50-50000 meter. Notifikasi dibuat saat kendaraan berpindah masuk atau keluar area; posisi pertama yang diterima tidak memicu notifikasi.\n\nRespons memuat shape dan polygon (null untuk lingkaran).\n\n201, 400, 401.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Area Kantor\",\n  \"center\": {\n    \"latitude\": -6.2088,\n    \"longitude\": 106.8456\n  },\n  \"radius_meters\": 500,\n  \"type\": \"both\",\n  \"vehicle_ids\": [\n    \"{{vehicleId}}\"\n  ],\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('geofenceId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buat Geofence (Poligon)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/geofences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "geofences"
+              ]
+            },
+            "description": "Area bentuk bebas. shape: polygon dan polygon berisi 3-50 titik {latitude, longitude} berurutan (searah atau berlawanan jarum jam); titik penutup tidak wajib. Sisi tidak boleh saling berpotongan, luas minimal 100 m2, jangkauan maksimal 50 km.\n\ncenter dan radius_meters dihitung server (titik berat dan jari-jari pembatas) dan dikembalikan di respons, jadi tidak perlu dikirim.\n\n201, 400, 401.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Area Kampus\",\n  \"shape\": \"polygon\",\n  \"polygon\": [\n    {\n      \"latitude\": -6.9,\n      \"longitude\": 107.6\n    },\n    {\n      \"latitude\": -6.9,\n      \"longitude\": 107.6018\n    },\n    {\n      \"latitude\": -6.9018,\n      \"longitude\": 107.6018\n    },\n    {\n      \"latitude\": -6.9018,\n      \"longitude\": 107.6\n    }\n  ],\n  \"type\": \"both\",\n  \"vehicle_ids\": [\n    \"{{vehicleId}}\"\n  ],\n  \"is_active\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -550,6 +594,33 @@
               }
             }
           ]
+        }
+      ]
+    },
+    {
+      "name": "Realtime",
+      "item": [
+        {
+          "name": "Stream Realtime (SSE)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/event-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/stream",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stream"
+              ]
+            },
+            "description": "Aliran Server-Sent Events. Event: ready, vehicle.updated, notification.created, expired, shutdown. Komentar ': ping' tiap 25 detik. Maksimal 5 koneksi per pengguna (429).\n\nPostman tidak menampilkan aliran SSE dengan baik. Uji dengan: curl -N \"$BASE/stream\" -H \"Authorization: Bearer $TOKEN\""
+          }
         }
       ]
     },

@@ -35,4 +35,4 @@ const toNotification = (row) => ({
   created_at: row.created_at.toISOString(),
 });
 
-module.exports = { toNumber, toVehicle, toNotification };
+module.exports = { toNumber, parseData, toVehicle, toNotification };

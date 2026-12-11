@@ -1,6 +1,7 @@
 const geofenceModel = require('../models/geofenceModel');
 const publicId = require('../utils/publicId');
 const AppError = require('../utils/AppError');
+const { parseData } = require('../utils/serializers');
 
 const readId = (value) => {
   const id = publicId.parse('geo', value);
@@ -11,8 +12,11 @@ const readId = (value) => {
 const toGeofence = (row) => ({
   id: publicId.format('geo', row.id),
   name: row.name,
+  shape: row.shape,
+  // Poligon: pusat = titik berat, radius_meters = jari-jari pembatas
   center: { latitude: Number(row.latitude), longitude: Number(row.longitude) },
   radius_meters: row.radius_meters,
+  polygon: row.shape === 'polygon' ? parseData(row.polygon) : null,
   type: row.type,
   is_active: Boolean(row.is_active),
   vehicle_ids: row.vehicle_ids === null

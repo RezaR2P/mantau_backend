@@ -1,7 +1,7 @@
 const db = require('../config/database');
 
 const SELECT = `
-  SELECT g.id, g.name, g.latitude, g.longitude, g.radius_meters, g.type,
+  SELECT g.id, g.name, g.shape, g.latitude, g.longitude, g.radius_meters, g.polygon, g.type,
          g.is_active, g.created_at,
          GROUP_CONCAT(gv.vehicle_id ORDER BY gv.vehicle_id) AS vehicle_ids
   FROM geofences g
@@ -55,24 +55,33 @@ const syncVehicles = async (conn, geofenceId, vehicleIds) => {
     [vehicleIds.map((vehicleId) => [geofenceId, vehicleId])]);
 };
 
-exports.create = ({ userId, name, latitude, longitude, radiusMeters, type, isActive, vehicleIds }) =>
+const polygonJson = (polygon) => (polygon ? JSON.stringify(polygon) : null);
+
+exports.create = ({
+  userId, name, shape, latitude, longitude, radiusMeters, polygon, type, isActive, vehicleIds,
+}) =>
   inTransaction(async (conn) => {
     const [result] = await conn.query(
       `INSERT INTO geofences
-         (user_id, name, latitude, longitude, radius_meters, type, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, name, latitude, longitude, radiusMeters, type, isActive, new Date()]);
+         (user_id, name, shape, latitude, longitude, radius_meters, polygon, type, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, name, shape, latitude, longitude, radiusMeters, polygonJson(polygon),
+        type, isActive, new Date()]);
     await syncVehicles(conn, result.insertId, vehicleIds);
     return result.insertId;
   });
 
-exports.update = (id, userId, { name, latitude, longitude, radiusMeters, type, isActive, vehicleIds }) =>
+exports.update = (id, userId, {
+  name, shape, latitude, longitude, radiusMeters, polygon, type, isActive, vehicleIds,
+}) =>
   inTransaction(async (conn) => {
     const [result] = await conn.query(
       `UPDATE geofences
-       SET name = ?, latitude = ?, longitude = ?, radius_meters = ?, type = ?, is_active = ?
+       SET name = ?, shape = ?, latitude = ?, longitude = ?, radius_meters = ?, polygon = ?,
+           type = ?, is_active = ?
        WHERE id = ? AND user_id = ?`,
-      [name, latitude, longitude, radiusMeters, type, isActive, id, userId]);
+      [name, shape, latitude, longitude, radiusMeters, polygonJson(polygon),
+        type, isActive, id, userId]);
     if (result.affectedRows === 0) return false;
 
     await syncVehicles(conn, id, vehicleIds);
@@ -89,8 +98,8 @@ exports.remove = async (id, userId) => {
 // Geofence aktif yang berlaku untuk kendaraan yang memakai perangkat ini
 exports.findActiveForDevice = async (deviceId) => {
   const [rows] = await db.query(
-    `SELECT g.id AS geofence_id, g.name AS geofence_name, g.latitude, g.longitude,
-            g.radius_meters, g.type, gv.is_inside,
+    `SELECT g.id AS geofence_id, g.name AS geofence_name, g.shape, g.latitude, g.longitude,
+            g.radius_meters, g.polygon, g.type, gv.is_inside,
             v.id AS vehicle_id, v.user_id, v.plate_number
      FROM vehicles v
      JOIN geofence_vehicles gv ON gv.vehicle_id = v.id

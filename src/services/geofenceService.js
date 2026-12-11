@@ -1,6 +1,7 @@
 const geofenceModel = require('../models/geofenceModel');
 const notificationModel = require('../models/notificationModel');
-const { distanceKm } = require('../utils/geo');
+const isInsideArea = require('../utils/geofenceArea');
+const { parseData } = require('../utils/serializers');
 const geofenceEvent = require('../utils/geofenceEvent');
 const realtime = require('./realtimeService');
 
@@ -17,8 +18,13 @@ const check = async ({ deviceId, latitude, longitude, recordedAt }) => {
 
   const rows = await geofenceModel.findActiveForDevice(deviceId);
   for (const row of rows) {
-    const center = { latitude: Number(row.latitude), longitude: Number(row.longitude) };
-    const inside = distanceKm(center, { latitude, longitude }) * 1000 <= row.radius_meters;
+    const inside = isInsideArea({
+      shape: row.shape,
+      latitude: row.latitude,
+      longitude: row.longitude,
+      radiusMeters: row.radius_meters,
+      polygon: row.shape === 'polygon' ? parseData(row.polygon) : null,
+    }, { latitude, longitude });
     const previous = row.is_inside === null ? null : Boolean(row.is_inside);
     if (previous === inside) continue;
 
