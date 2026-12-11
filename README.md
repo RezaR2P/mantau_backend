@@ -16,6 +16,9 @@ Impor `docs/mantau.postman_collection.json` ke Postman.
 
 Uji manual: `curl -N https://api.ezaa.me/v1/stream -H "Authorization: Bearer $TOKEN"`, lalu kirim lokasi dari perangkat atau `npm run simulate`.
 
+## Geofence
+Dua bentuk: lingkaran (`shape: "circle"`, bawaan, dengan `center` dan `radius_meters`) dan poligon (`shape: "polygon"` dengan `polygon: [{latitude, longitude}]`, 3-50 titik, sisi tidak boleh berpotongan). Untuk poligon, `center` dan `radius_meters` dihitung server (titik berat dan jari-jari pembatas) dan dikembalikan di respons, sehingga klien lama tetap bisa membacanya. Migrasi `004_geofence_polygon.sql` berjalan otomatis saat deploy.
+
 ## Perintah
 | Perintah | Fungsi |
 |---|---|
