@@ -143,14 +143,23 @@ curl -s https://api.ezaa.me/v1/health        # {"status":"ok"}
 
 ## 8. Mendaftarkan perangkat
 
-Pada produksi tidak ada data contoh. Perangkat didaftarkan dengan skrip yang membuat kunci acak dan menampilkannya **sekali**:
+Pada produksi tidak ada data contoh. Perangkat didaftarkan dengan satu perintah yang membuat nomor seri dan kunci acak lalu menampilkannya **sekali**, lengkap dengan potongan `config.h` dan QR untuk aplikasi:
 
 ```bash
 cd /opt/mantau/repo/deploy
-docker compose --env-file /opt/mantau/.env exec api node scripts/provision-device.js MNT-001
+./provision.sh --auto                # satu perangkat, nomor seri berikutnya (MNT-NNN)
+./provision.sh --auto --count 5      # lima perangkat sekaligus
+./provision.sh MNT-050               # nomor seri manual
 ```
 
-Isi `DEVICE_SERIAL` dan `DEVICE_KEY` di firmware dengan hasilnya. Pengguna memasukkan kedua nilai yang sama saat **Profil → Perangkat → Tambah**.
+Pada layar muncul:
+- **Nomor seri dan kunci.** Simpan di password manager. Server hanya menyimpan hash kunci.
+- **Potongan `config.h`.** Tempel dua baris `DEVICE_SERIAL` dan `DEVICE_KEY` ke `include/config.h` di firmware.
+- **QR.** Di aplikasi buka **Profil → Perangkat → Tambah → Pindai QR**, maka serial dan kunci terisi otomatis. Mengetik manual tetap bisa.
+
+Tidak ada berkas yang ditulis di server. Untuk menyimpan QR sebagai PNG, jalankan skrip di laptop dengan `npm run provision-device -- --auto --png provisioned` (folder `provisioned/` sudah diabaikan git). QR dan PNG berisi kunci, jadi perlakukan seperti kata sandi.
+
+Setelah `git pull` di server, perintah ini baru tersedia setelah deploy terbaru selesai, karena skripnya ada di dalam image.
 
 Aplikasi diarahkan ke server dengan:
 

@@ -25,7 +25,7 @@ Dua bentuk: lingkaran (`shape: "circle"`, bawaan, dengan `center` dan `radius_me
 | `npm run dev` | Server dengan muat ulang otomatis |
 | `npm test` | Tes otomatis |
 | `npm run migrate` | Menjalankan migrasi yang belum dijalankan |
-| `npm run provision-device -- MNT-002` | Mendaftarkan perangkat dan mencetak kuncinya sekali |
+| `npm run provision-device -- --auto` | Mendaftarkan perangkat (serial otomatis), mencetak kunci, potongan `config.h`, dan QR. Opsi: `--count N`, `--prefix AWALAN`, `--png FOLDER`, `--no-qr`, atau nomor seri manual |
 | `npm run simulate` | Mengirim lokasi palsu dari perangkat contoh |
 
 ## Produksi
