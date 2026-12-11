@@ -1,5 +1,6 @@
 const notificationModel = require('../models/notificationModel');
 const publicId = require('../utils/publicId');
+const { toNotification } = require('../utils/serializers');
 const AppError = require('../utils/AppError');
 
 const toNumber = (value, fallback, max) => {
@@ -8,20 +9,6 @@ const toNumber = (value, fallback, max) => {
   if (number < 1 || number > max) throw new AppError(400, 'Parameter page atau limit tidak valid');
   return number;
 };
-
-// MariaDB mengembalikan kolom JSON sebagai teks, MySQL sebagai objek
-const parseData = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
-
-const toNotification = (row) => ({
-  id: publicId.format('notif', row.id),
-  type: row.type,
-  title: row.title,
-  message: row.message,
-  vehicle_id: row.vehicle_id === null ? null : publicId.format('vhc', row.vehicle_id),
-  is_read: Boolean(row.is_read),
-  data: parseData(row.data) ?? {},
-  created_at: row.created_at.toISOString(),
-});
 
 exports.list = async (req, res) => {
   const { read } = req.query;

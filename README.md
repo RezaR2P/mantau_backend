@@ -11,6 +11,11 @@
 ## Dokumentasi
 Impor `docs/mantau.postman_collection.json` ke Postman.
 
+## Realtime (SSE)
+`GET /v1/stream` dengan header `Authorization: Bearer <token>` membuka aliran `text/event-stream`. Server mengirim `ready`, lalu `vehicle.updated` (saat perangkat mengirim lokasi atau kendaraan menjadi offline) dan `notification.created` (beserta `unread_count`). Komentar `: ping` dikirim tiap 25 detik. Server menutup aliran dengan event `expired` saat token habis atau sesi keluar, dan `shutdown` saat deploy; klien lalu menyambung ulang. Maksimal 5 koneksi per pengguna (lebih dari itu: 429). Siaran berjalan di memori satu proses, jadi API harus tetap satu instans.
+
+Uji manual: `curl -N https://api.ezaa.me/v1/stream -H "Authorization: Bearer $TOKEN"`, lalu kirim lokasi dari perangkat atau `npm run simulate`.
+
 ## Perintah
 | Perintah | Fungsi |
 |---|---|

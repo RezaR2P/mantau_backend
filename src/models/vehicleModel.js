@@ -51,6 +51,14 @@ exports.findAll = async ({ userId, status, search, page, limit }) => {
   return { rows, total };
 };
 
+// Pemilik kendaraan yang memakai perangkat ini (untuk siaran realtime)
+exports.findOwnerByDevice = async (deviceId) => {
+  const [rows] = await db.execute(
+    'SELECT id, user_id FROM vehicles WHERE device_id = ? AND user_id IS NOT NULL LIMIT 1',
+    [deviceId]);
+  return rows[0] ? { vehicleId: rows[0].id, userId: rows[0].user_id } : null;
+};
+
 exports.findById = async (id, userId) => {
   const [rows] = await db.query(`${baseQuery} AND v.id = ?`, [...baseParams(userId), id]);
   return rows[0];

@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const notificationModel = require('../models/notificationModel');
+const realtime = require('../services/realtimeService');
 
 const OFFLINE_AFTER_MS = 10 * 60 * 1000;
 // Perangkat yang sudah mati lebih lama dari ini tidak diberitahukan lagi
@@ -25,7 +26,7 @@ const run = async () => {
 
   for (const row of rows) {
     const minutes = Math.floor((now - row.recorded_at.getTime()) / 60000);
-    await notificationModel.create({
+    const notificationId = await notificationModel.create({
       userId: row.user_id,
       vehicleId: row.vehicle_id,
       type: 'device_offline',
@@ -36,6 +37,9 @@ const run = async () => {
         last_seen_at: row.recorded_at.toISOString(),
       },
     });
+    // Status kendaraan berubah menjadi offline: kabari pengguna yang sedang terhubung
+    realtime.vehicleUpdated(row.vehicle_id, row.user_id);
+    realtime.notificationCreated(row.user_id, notificationId);
   }
 };
 
