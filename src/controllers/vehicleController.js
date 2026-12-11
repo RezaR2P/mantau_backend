@@ -3,36 +3,17 @@ const vehicleModel = require('../models/vehicleModel');
 const publicId = require('../utils/publicId');
 const { buildTrips, downsample } = require('../utils/tripBuilder');
 const AppError = require('../utils/AppError');
+const { toNumber, toVehicle } = require('../utils/serializers');
 
 const MAX_DAY_POINTS = 50000;
 const MAX_ROUTE_POINTS = 300;
 
-const toNumber = (value) => (value === null ? null : Number(value));
 
 const readVehicleId = (value) => {
   const id = publicId.parse('vhc', value);
   if (id === null) throw new AppError(400, 'Format ID kendaraan tidak valid');
   return id;
 };
-
-const toVehicle = (row) => ({
-  id: publicId.format('vhc', row.id),
-  name: row.name,
-  plate_number: row.plate_number,
-  type: row.type,
-  device_id: row.device_id === null ? null : publicId.format('dev', row.device_id),
-  status: row.status,
-  location: row.recorded_at === null ? null : {
-    latitude: Number(row.latitude),
-    longitude: Number(row.longitude),
-    address: null,
-    heading: toNumber(row.heading),
-    // Status diam berarti kecepatan terakhir sudah tidak berlaku
-    speed_kmh: row.status === 'idle' && row.speed_kmh !== null ? 0 : toNumber(row.speed_kmh),
-    updated_at: row.recorded_at.toISOString(),
-  },
-  stats: null,
-});
 
 exports.list = async (req, res) => {
   const { page, limit } = req.filters;

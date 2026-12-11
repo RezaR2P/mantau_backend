@@ -2,6 +2,7 @@ const geofenceModel = require('../models/geofenceModel');
 const notificationModel = require('../models/notificationModel');
 const { distanceKm } = require('../utils/geo');
 const geofenceEvent = require('../utils/geofenceEvent');
+const realtime = require('./realtimeService');
 
 // Data yang lebih lama dari ini tidak dinilai agar kiriman tertunda tidak memicu notifikasi palsu
 const MAX_AGE_MS = 5 * 60 * 1000;
@@ -25,7 +26,7 @@ const check = async ({ deviceId, latitude, longitude, recordedAt }) => {
     const event = changed ? geofenceEvent(previous, inside, row.type) : null;
     if (!event) continue;
 
-    await notificationModel.create({
+    const notificationId = await notificationModel.create({
       userId: row.user_id,
       vehicleId: row.vehicle_id,
       type: TEXT[event].type,
@@ -38,6 +39,7 @@ const check = async ({ deviceId, latitude, longitude, recordedAt }) => {
         longitude,
       },
     });
+    realtime.notificationCreated(row.user_id, notificationId);
   }
 };
 

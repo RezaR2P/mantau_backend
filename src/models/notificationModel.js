@@ -1,10 +1,19 @@
 const db = require('../config/database');
 
+// Kembalian: id notifikasi baru
 exports.create = async ({ userId, vehicleId, type, title, message, data }) => {
-  await db.execute(
+  const [result] = await db.execute(
     `INSERT INTO notifications (user_id, vehicle_id, type, title, message, data, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [userId, vehicleId, type, title, message, JSON.stringify(data), new Date()]);
+  return result.insertId;
+};
+
+exports.findById = async (id, userId) => {
+  const [rows] = await db.execute(
+    `SELECT id, vehicle_id, type, title, message, data, is_read, created_at
+     FROM notifications WHERE id = ? AND user_id = ?`, [id, userId]);
+  return rows[0];
 };
 
 exports.findAll = async ({ userId, read, page, limit }) => {

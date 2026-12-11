@@ -18,6 +18,6 @@ module.exports = async (req, res, next) => {
     throw new AppError(401, 'Sesi sudah berakhir');
   }
 
-  req.user = { id: userId, sessionId: payload.sid };
+  req.user = { id: userId, sessionId: payload.sid, expiresAt: payload.exp * 1000 };
   next();
 };
