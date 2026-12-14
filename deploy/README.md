@@ -186,7 +186,26 @@ crontab -e     # sebagai deploy
 0 3 * * * /opt/mantau/repo/deploy/backup.sh >> /opt/mantau/backups/backup.log 2>&1
 ```
 
-Cadangan disimpan 14 hari di `/opt/mantau/backups`. Satu salinan di VM yang sama bukan cadangan yang aman. Salin juga ke tempat lain, misalnya Nextcloud Anda atau disk terpisah dengan `rclone`.
+Cadangan berjalan tiap pukul 03.00 waktu VM (cek dengan `timedatectl`) dan disimpan di `/opt/mantau/backups`. Agar disk tidak penuh, skrip menerapkan batas berikut (bisa diubah lewat variabel lingkungan di baris cron):
+
+| Batas | Bawaan | Arti |
+|---|---|---|
+| `KEEP_COUNT` | 14 | paling banyak 14 cadangan terbaru |
+| `MAX_TOTAL_MB` | 500 | total folder cadangan tidak lebih dari 500 MB |
+| `MIN_FREE_MB` | 1000 | sisa disk di bawah ini: cadangan lama dibuang dulu, lalu cadangan baru ditolak bila tetap kurang |
+| `WARN_PERCENT` | 80 | peringatan di log bila disk terpakai di atas ini |
+
+Tiga cadangan terbaru tidak pernah dihapus otomatis. Cadangan dibuat ke berkas `.partial` lalu diganti namanya, jadi dump yang gagal tidak meninggalkan berkas rusak.
+
+Melihat keadaan dan membersihkan kapan saja:
+
+```bash
+/opt/mantau/repo/deploy/backup.sh status      # sisa disk dan daftar cadangan
+/opt/mantau/repo/deploy/backup.sh prune 3     # sisakan 3 cadangan terbaru
+rm /opt/mantau/backups/mantau-XXXX.sql.gz     # atau hapus satu berkas langsung
+```
+
+Satu salinan di VM yang sama bukan cadangan yang aman. Salin juga ke tempat lain, misalnya Nextcloud Anda atau disk terpisah dengan `rclone`.
 
 Pemulihan:
 
