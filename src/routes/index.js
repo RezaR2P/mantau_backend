@@ -3,7 +3,7 @@ const authRoutes = require('./authRoutes');
 const { validateList, validateTrips, validateCreate } = require('../validators/vehicleValidator');
 const userAuth = require('../middlewares/userAuth');
 const deviceAuth = require('../middlewares/deviceAuth');
-const { validateLocation } = require('../validators/locationValidator');
+const { validateLocation, validateLocations } = require('../validators/locationValidator');
 const ingestController = require('../controllers/ingestController');
 const vehicleController = require('../controllers/vehicleController');
 const geofenceController = require('../controllers/geofenceController');
@@ -22,6 +22,7 @@ const router = Router();
 router.get('/health', healthController.check);
 
 router.post('/ingest/location', deviceAuth, validateLocation, ingestController.storeLocation);
+router.post('/ingest/locations', deviceAuth, validateLocations, ingestController.storeLocations);
 router.use('/auth', authRoutes);
 router.get('/stream', userAuth, streamController.stream);
 router.get('/dashboard/stats', userAuth, dashboardController.stats);

@@ -1,10 +1,28 @@
 const db = require('../config/database');
 
+// INSERT IGNORE: titik yang recorded_at-nya sudah ada untuk perangkat ini
+// (kiriman ulang dari buffer offline) dilewati berkat unique key
+// (device_id, recorded_at), bukan dianggap error.
 exports.create = async ({ deviceId, latitude, longitude, speedKmh, heading, recordedAt }) => {
-  await db.execute(
-    `INSERT INTO locations (device_id, latitude, longitude, speed_kmh, heading, recorded_at)
+  const [result] = await db.execute(
+    `INSERT IGNORE INTO locations (device_id, latitude, longitude, speed_kmh, heading, recorded_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
     [deviceId, latitude, longitude, speedKmh, heading, recordedAt]);
+  return result.affectedRows;
+};
+
+// Banyak titik sekaligus dalam satu query. Mengembalikan jumlah baris yang
+// benar-benar masuk; selisihnya adalah duplikat yang dilewati.
+exports.createMany = async (deviceId, locations) => {
+  if (locations.length === 0) return 0;
+  const values = locations.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
+  const params = locations.flatMap(({ latitude, longitude, speedKmh, heading, recordedAt }) =>
+    [deviceId, latitude, longitude, speedKmh, heading, recordedAt]);
+  const [result] = await db.query(
+    `INSERT IGNORE INTO locations (device_id, latitude, longitude, speed_kmh, heading, recorded_at)
+     VALUES ${values}`,
+    params);
+  return result.affectedRows;
 };
 
 exports.findLatestByVehicleId = async (vehicleId, userId) => {
