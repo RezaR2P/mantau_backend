@@ -12,6 +12,7 @@ const { validateGeofence } = require('../validators/geofenceValidator');
 const deviceController = require('../controllers/deviceController');
 const deviceValidator = require('../validators/deviceValidator');
 const claimLimiter = require('../middlewares/claimLimiter');
+const ingestLimiter = require('../middlewares/ingestLimiter');
 const dashboardController = require('../controllers/dashboardController');
 const streamController = require('../controllers/streamController');
 
@@ -21,8 +22,8 @@ const router = Router();
 
 router.get('/health', healthController.check);
 
-router.post('/ingest/location', deviceAuth, validateLocation, ingestController.storeLocation);
-router.post('/ingest/locations', deviceAuth, validateLocations, ingestController.storeLocations);
+router.post('/ingest/location', deviceAuth, ingestLimiter, validateLocation, ingestController.storeLocation);
+router.post('/ingest/locations', deviceAuth, ingestLimiter, validateLocations, ingestController.storeLocations);
 router.use('/auth', authRoutes);
 router.get('/stream', userAuth, streamController.stream);
 router.get('/dashboard/stats', userAuth, dashboardController.stats);
